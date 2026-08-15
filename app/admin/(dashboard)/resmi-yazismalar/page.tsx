@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Pencil, FileText } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { trTarih } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SilButton } from "@/components/admin/sil-button";
@@ -15,14 +15,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { yazismaSil } from "./actions";
-import type { ResmiYazisma } from "@/types/database";
 
 export const metadata = { title: "Resmi Yazışmalar - Admin" };
 
 export default async function YazismalarAdminPage() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("resmi_yazismalar").select("*").order("yazi_tarihi", { ascending: false });
-  const yazismalar = (data ?? []) as ResmiYazisma[];
+  const yazismalar = await prisma.resmiYazisma.findMany({ orderBy: { yazi_tarihi: "desc" } });
 
   return (
     <div>

@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Eye } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { trTarih, kisalt } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SilButton } from "@/components/admin/sil-button";
@@ -15,17 +15,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { mesajSil } from "./actions";
-import type { IletisimMesaji } from "@/types/database";
 
 export const metadata = { title: "Gelen Mesajlar - Admin" };
 
 export default async function MesajlarAdminPage() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("iletisim_mesajlari")
-    .select("*")
-    .order("olusturma_tarihi", { ascending: false });
-  const mesajlar = (data ?? []) as IletisimMesaji[];
+  const mesajlar = await prisma.iletisimMesaji.findMany({
+    orderBy: { olusturma_tarihi: "desc" },
+  });
 
   return (
     <div>

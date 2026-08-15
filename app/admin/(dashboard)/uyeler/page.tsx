@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Pencil } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SilButton } from "@/components/admin/sil-button";
 import { Badge } from "@/components/ui/badge";
@@ -14,14 +14,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { uyeSil } from "./actions";
-import type { Uye } from "@/types/database";
 
 export const metadata = { title: "Üyeler - Admin" };
 
 export default async function UyelerAdminPage() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("uyeler").select("*").order("firma_adi");
-  const uyeler = (data ?? []) as Uye[];
+  const uyeler = await prisma.uye.findMany({ orderBy: { firma_adi: "asc" } });
 
   return (
     <div>

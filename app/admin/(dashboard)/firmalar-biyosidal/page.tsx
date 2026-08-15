@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Pencil } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SilButton } from "@/components/admin/sil-button";
 import { Badge } from "@/components/ui/badge";
@@ -14,14 +14,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { firmaSil } from "./actions";
-import type { Firma } from "@/types/database";
 
 export const metadata = { title: "Ruhsatlı Biyosidal Firmaları - Admin" };
 
 export default async function FirmalarAdminPage() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("firmalar_biyosidal").select("*").order("firma_adi");
-  const firmalar = (data ?? []) as Firma[];
+  const firmalar = await prisma.firmaBiyosidal.findMany({ orderBy: { firma_adi: "asc" } });
 
   return (
     <div>

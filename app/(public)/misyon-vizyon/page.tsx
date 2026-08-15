@@ -1,14 +1,11 @@
-﻿import { createClient } from "@/lib/supabase/server";
+﻿import { prisma } from "@/lib/prisma";
 import { PageBanner } from "@/components/public/page-banner";
 import Link from "next/link";
-import type { Sayfa } from "@/types/database";
 
 export const metadata = { title: "Misyon ve Vizyon" };
 
 export default async function MisyonVizyonPage() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("sayfalar").select("*").eq("slug", "misyon-vizyon").single();
-  const sayfa = data as Sayfa | null;
+  const sayfa = await prisma.sayfa.findUnique({ where: { slug: "misyon-vizyon" } });
 
   return (
     <>

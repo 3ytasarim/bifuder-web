@@ -1,21 +1,16 @@
-﻿import { createClient } from "@/lib/supabase/server";
+﻿import { prisma } from "@/lib/prisma";
 import { PageBanner } from "@/components/public/page-banner";
 import { Badge } from "@/components/ui/badge";
 import { FileText, Download, Info } from "lucide-react";
 import { trTarih } from "@/lib/utils";
-import type { ResmiYazisma } from "@/types/database";
 
 export const metadata = { title: "Resmi Yazışmalar" };
 
 export default async function ResmiYazismalarPage() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("resmi_yazismalar")
-    .select("*")
-    .eq("aktif", true)
-    .order("yazi_tarihi", { ascending: false });
-
-  const yazismalar = (data ?? []) as ResmiYazisma[];
+  const yazismalar = await prisma.resmiYazisma.findMany({
+    where: { aktif: true },
+    orderBy: { yazi_tarihi: "desc" },
+  });
 
   return (
     <>

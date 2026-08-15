@@ -1,21 +1,16 @@
-﻿import { createClient } from "@/lib/supabase/server";
+﻿import { prisma } from "@/lib/prisma";
 import { PageBanner } from "@/components/public/page-banner";
 import { Badge } from "@/components/ui/badge";
 import { FileText, Download, ExternalLink } from "lucide-react";
 import { trTarih } from "@/lib/utils";
-import type { Mevzuat } from "@/types/database";
 
 export const metadata = { title: "Mevzuat" };
 
 export default async function MevzuatPage() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("mevzuat")
-    .select("*")
-    .eq("aktif", true)
-    .order("yayim_tarihi", { ascending: false });
-
-  const mevzuatlar = (data ?? []) as Mevzuat[];
+  const mevzuatlar = await prisma.mevzuat.findMany({
+    where: { aktif: true },
+    orderBy: { yayim_tarihi: "desc" },
+  });
 
   const disLinkler = [
     { label: "Mevzuat Bilgi Sistemi", href: "https://www.mevzuat.gov.tr" },

@@ -1,5 +1,4 @@
-import { createClient } from "@/lib/supabase/server";
-import type { SiteAyar } from "@/types/database";
+import { prisma } from "@/lib/prisma";
 
 // Cache'lenmiş site ayarları
 let ayarlarCache: Record<string, string> | null = null;
@@ -11,10 +10,9 @@ export async function getAyarlar(): Promise<Record<string, string>> {
   if (ayarlarCache && now - cacheTime < CACHE_TTL) {
     return ayarlarCache;
   }
-  const supabase = await createClient();
-  const { data } = await supabase.from("site_ayarlar").select("*");
+  const data = await prisma.siteAyar.findMany();
   const ayarlar: Record<string, string> = {};
-  (data as SiteAyar[] | null)?.forEach((a) => {
+  data.forEach((a) => {
     ayarlar[a.anahtar] = a.deger ?? "";
   });
   ayarlarCache = ayarlar;

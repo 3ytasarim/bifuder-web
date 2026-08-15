@@ -1,7 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
+import { signIn, signOut } from "@/auth";
+import { AuthError } from "next-auth";
 
 export async function girisYap(formData: FormData): Promise<{ hata: string } | void> {
   const email = formData.get("email") as string;
@@ -11,18 +11,16 @@ export async function girisYap(formData: FormData): Promise<{ hata: string } | v
     return { hata: "E-posta ve şifre zorunludur." };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-  if (error) {
-    return { hata: "Giriş başarısız: " + (error.message === "Invalid login credentials" ? "Kullanıcı adı veya şifre hatalı." : error.message) };
+  try {
+    await signIn("credentials", { email, password, redirectTo: "/admin/dashboard" });
+  } catch (error) {
+    if (error instanceof AuthError) {
+      return { hata: "Giriş başarısız: Kullanıcı adı veya şifre hatalı." };
+    }
+    throw error;
   }
-
-  redirect("/admin/dashboard");
 }
 
 export async function cikisYap(): Promise<void> {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
-  redirect("/admin/login");
+  await signOut({ redirectTo: "/admin/login" });
 }

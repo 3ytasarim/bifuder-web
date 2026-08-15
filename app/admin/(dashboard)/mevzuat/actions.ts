@@ -1,6 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
 import { dosyaSil } from "@/lib/storage/upload";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -9,6 +10,9 @@ export async function mevzuatKaydet(
   id: number | null,
   formData: FormData
 ): Promise<{ basarili: boolean; hata?: string }> {
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
+
   const baslik = String(formData.get("baslik") || "").trim();
   if (!baslik) return { basarili: false, hata: "Başlık zorunludur." };
 
@@ -25,23 +29,26 @@ export async function mevzuatKaydet(
     dosya_url = null;
   }
 
+  const yayimTarihiStr = String(formData.get("yayim_tarihi") || "") || null;
+
   const veri = {
     baslik,
     aciklama: String(formData.get("aciklama") || "").trim() || null,
     kategori: String(formData.get("kategori") || "Yönetmelik"),
     dosya_url,
     dis_link: String(formData.get("dis_link") || "").trim() || null,
-    yayim_tarihi: String(formData.get("yayim_tarihi") || "") || null,
+    yayim_tarihi: yayimTarihiStr ? new Date(yayimTarihiStr) : null,
     aktif: formData.get("aktif") === "on",
   };
 
-  const supabase = await createClient();
-  if (id) {
-    const { error } = await supabase.from("mevzuat").update(veri).eq("id", id);
-    if (error) return { basarili: false, hata: error.message };
-  } else {
-    const { error } = await supabase.from("mevzuat").insert(veri);
-    if (error) return { basarili: false, hata: error.message };
+  try {
+    if (id) {
+      await prisma.mevzuat.update({ where: { id }, data: veri });
+    } else {
+      await prisma.mevzuat.create({ data: veri });
+    }
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
   }
 
   revalidatePath("/admin/mevzuat");
@@ -50,12 +57,17 @@ export async function mevzuatKaydet(
 }
 
 export async function mevzuatSil(id: number): Promise<{ basarili: boolean; hata?: string }> {
-  const supabase = await createClient();
-  const { data } = await supabase.from("mevzuat").select("dosya_url").eq("id", id).single();
-  if (data?.dosya_url) await dosyaSil(data.dosya_url, "mevzuat");
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
 
-  const { error } = await supabase.from("mevzuat").delete().eq("id", id);
-  if (error) return { basarili: false, hata: error.message };
+  try {
+    const data = await prisma.mevzuat.findUnique({ where: { id }, select: { dosya_url: true } });
+    if (data?.dosya_url) await dosyaSil(data.dosya_url, "mevzuat");
+
+    await prisma.mevzuat.delete({ where: { id } });
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
+  }
   revalidatePath("/admin/mevzuat");
   revalidatePath("/mevzuat");
   return { basarili: true };

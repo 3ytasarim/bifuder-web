@@ -1,16 +1,13 @@
-﻿import { createClient } from "@/lib/supabase/server";
+﻿import { prisma } from "@/lib/prisma";
 import { getAyarlar } from "@/lib/ayarlar";
 import { PageBanner } from "@/components/public/page-banner";
 import { MapPin, Phone, Mail } from "lucide-react";
 import Link from "next/link";
-import type { Sayfa } from "@/types/database";
 
 export const metadata = { title: "Kuruluş ve Kurucular" };
 
 export default async function KurulusPage() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("sayfalar").select("*").eq("slug", "kurulus").single();
-  const sayfa = data as Sayfa | null;
+  const sayfa = await prisma.sayfa.findUnique({ where: { slug: "kurulus" } });
   const ayarlar = await getAyarlar();
 
   return (

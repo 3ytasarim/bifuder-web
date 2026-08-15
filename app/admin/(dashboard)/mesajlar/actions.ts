@@ -1,19 +1,27 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
 
 export async function mesajOkunduIsaretle(id: number): Promise<void> {
-  const supabase = await createClient();
-  await supabase.from("iletisim_mesajlari").update({ okundu: true }).eq("id", id);
+  const session = await auth();
+  if (!session?.user) return;
+
+  await prisma.iletisimMesaji.update({ where: { id }, data: { okundu: true } });
   revalidatePath("/admin/mesajlar");
   revalidatePath("/admin/dashboard");
 }
 
 export async function mesajSil(id: number): Promise<{ basarili: boolean; hata?: string }> {
-  const supabase = await createClient();
-  const { error } = await supabase.from("iletisim_mesajlari").delete().eq("id", id);
-  if (error) return { basarili: false, hata: error.message };
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
+
+  try {
+    await prisma.iletisimMesaji.delete({ where: { id } });
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
+  }
   revalidatePath("/admin/mesajlar");
   revalidatePath("/admin/dashboard");
   return { basarili: true };

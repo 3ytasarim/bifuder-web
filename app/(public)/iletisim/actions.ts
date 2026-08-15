@@ -1,6 +1,6 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 
 const schema = z.object({
@@ -26,17 +26,21 @@ export async function iletisimGonder(formData: FormData): Promise<IletisimSonuc>
     };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("iletisim_mesajlari").insert({
-    ad_soyad: parsed.data.ad_soyad,
-    email: parsed.data.email,
-    telefon: parsed.data.telefon || null,
-    konu: parsed.data.konu || null,
-    mesaj: parsed.data.mesaj,
-  });
-
-  if (error) {
-    return { basarili: false, hata: "Mesaj kaydedilemedi: " + error.message };
+  try {
+    await prisma.iletisimMesaji.create({
+      data: {
+        ad_soyad: parsed.data.ad_soyad,
+        email: parsed.data.email,
+        telefon: parsed.data.telefon || null,
+        konu: parsed.data.konu || null,
+        mesaj: parsed.data.mesaj,
+      },
+    });
+  } catch (e) {
+    return {
+      basarili: false,
+      hata: "Mesaj kaydedilemedi: " + (e instanceof Error ? e.message : "Bilinmeyen hata"),
+    };
   }
 
   return { basarili: true };

@@ -1,4 +1,4 @@
-﻿import { createClient } from "@/lib/supabase/server";
+﻿import { prisma } from "@/lib/prisma";
 import { PageBanner } from "@/components/public/page-banner";
 import {
   Table,
@@ -8,19 +8,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { Firma } from "@/types/database";
 
 export const metadata = { title: "Ruhsatlı Genel Fumigasyon Firmaları" };
 
 export default async function FumigasyonPage() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("firmalar_fumigasyon")
-    .select("*")
-    .eq("aktif", true)
-    .order("firma_adi", { ascending: true });
-
-  const firmalar = (data ?? []) as Firma[];
+  const firmalar = await prisma.firmaFumigasyon.findMany({
+    where: { aktif: true },
+    orderBy: { firma_adi: "asc" },
+  });
 
   return (
     <>

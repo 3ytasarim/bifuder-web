@@ -1,6 +1,8 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import bcrypt from "bcryptjs";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 
 export async function sifreDegistir(
   yeniSifre: string
@@ -9,12 +11,16 @@ export async function sifreDegistir(
     return { basarili: false, hata: "Yeni şifre en az 6 karakter olmalıdır." };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.updateUser({ password: yeniSifre });
-
-  if (error) {
-    return { basarili: false, hata: "Şifre değiştirilemedi: " + error.message };
+  const session = await auth();
+  if (!session?.user?.email) {
+    return { basarili: false, hata: "Oturum bulunamadı." };
   }
+
+  const passwordHash = await bcrypt.hash(yeniSifre, 12);
+  await prisma.adminUser.update({
+    where: { email: session.user.email },
+    data: { passwordHash },
+  });
 
   return { basarili: true };
 }

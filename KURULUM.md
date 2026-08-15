@@ -1,5 +1,5 @@
 # BİFUDER - Kurulum Talimatları
-## Vercel + Supabase + GitHub Deploy Rehberi
+## Vercel + Neon + Cloudflare R2 + GitHub Deploy Rehberi
 
 Bu rehber, projeyi sıfırdan canlıya almanız için adım adım talimatlar içerir.
 
@@ -9,109 +9,146 @@ Bu rehber, projeyi sıfırdan canlıya almanız için adım adım talimatlar iç
 
 - [Node.js 20+](https://nodejs.org/) (lokal geliştirme için)
 - [GitHub](https://github.com) hesabı (ücretsiz)
-- [Supabase](https://supabase.com) hesabı (ücretsiz tier yeterli)
+- [Neon](https://neon.tech) hesabı (ücretsiz tier yeterli) — PostgreSQL veritabanı
+- [Cloudflare](https://cloudflare.com) hesabı (ücretsiz tier yeterli) — R2 dosya depolama
 - [Vercel](https://vercel.com) hesabı (ücretsiz tier yeterli)
 
 **Maliyet:** Tüm servisler ücretsiz kademede başlar. Trafiğe göre yıllık 0-200 USD arası.
 
 ---
 
-## ADIM 1: SUPABASE KURULUMU
+## ADIM 1: NEON (VERİTABANI) KURULUMU
 
 ### 1.1. Yeni Proje Oluştur
 
-1. [supabase.com](https://supabase.com) → "Start your project" → GitHub ile giriş yap
-2. "New project" tıkla
-3. Bilgileri doldur:
-   - **Name:** `bifuder-prod` (veya istediğiniz isim)
-   - **Database Password:** Güçlü bir şifre seç (kaydet!)
-   - **Region:** `Central EU (Frankfurt)` - Türkiye'ye en yakın
-   - **Pricing Plan:** Free
-4. "Create new project" → 1-2 dakika beklenir
+1. [neon.tech](https://neon.tech) → giriş yap → **Create a project**
+2. Bilgileri doldur:
+   - **Project name:** `bifuder` (veya istediğiniz isim)
+   - **Region:** `AWS Europe (Frankfurt)` - Türkiye'ye en yakın
+   - **Postgres version:** varsayılan kalabilir
+3. **Create project** → birkaç saniye içinde hazır olur
 
-### 1.2. Veritabanı Şemasını Yükle
+### 1.2. Connection String'leri Al
 
-1. Sol menüden **SQL Editor** → **New query**
-2. `supabase/schema.sql` dosyasının **tamamını** kopyala-yapıştır
-3. Sağ üst **Run** butonuna tıkla
-4. ✅ Tüm tablolar, RLS politikaları ve Storage bucket'ları oluşturulur
+Proje oluşunca **Connection Details** ekranında iki bağlantı görürsünüz:
+- **Pooled connection** (host adında `-pooler` geçer) → bu `DATABASE_URL`
+- **Direct connection** → bu `DIRECT_URL` (migration'lar için)
 
-### 1.3. Storage Bucket'larını Doğrula
+İkisini de kopyalayın, ADIM 5'te `.env.local`'e ekleyeceksiniz.
 
-1. Sol menüden **Storage**
-2. Şu 4 bucket olduğundan emin ol: `duyurular`, `haberler`, `mevzuat`, `yazismalar`
-3. Hepsi **public** olmalı (yeşil rozet)
-4. Eğer yoksa SQL'i tekrar çalıştır
+### 1.3. Şemayı Uygula
 
-### 1.4. İlk Admin Kullanıcısını Oluştur
+Proje klasöründe (bağımlılıklar kurulduktan ve `.env.local` doldurulduktan sonra):
 
-1. Sol menüden **Authentication** → **Users**
-2. **Add user** → **Create new user**
-3. Bilgiler:
-   - **Email:** `info@bifuder.org` (veya yönetici e-postası)
-   - **Password:** Güçlü bir şifre seç
-   - **Auto Confirm User:** ✅ İŞARETLE (önemli!)
-4. **Create user**
+```bash
+npx prisma migrate deploy
+```
 
-### 1.5. API Anahtarlarını Kopyala
-
-Sol menüden **Project Settings** → **API**:
-- **Project URL:** `https://xxxxx.supabase.co` → kopyala (NEXT_PUBLIC_SUPABASE_URL)
-- **anon public:** `eyJ...` → kopyala (NEXT_PUBLIC_SUPABASE_ANON_KEY)
+Bu komut `prisma/schema.prisma`'daki tüm tabloları Neon'da oluşturur.
 
 ---
 
-## ADIM 2: GITHUB'A YÜKLE
+## ADIM 2: CLOUDFLARE R2 (DOSYA DEPOLAMA) KURULUMU
 
-### 2.1. Repo Oluştur
+### 2.1. Bucket Oluştur
+
+1. Cloudflare Dashboard → **R2 Object Storage** → **Create bucket**
+2. **Bucket name:** `bifuder`
+3. **Location:** Automatic, **Storage Class:** Standard
+4. **Create bucket**
+
+### 2.2. Public Erişimi Aç
+
+1. Oluşan bucket → **Settings** → **Public access**
+2. **R2.dev subdomain** → **Allow Access**
+3. Verilen `pub-xxxxxxxx.r2.dev` URL'ini kopyalayın → `CLOUDFLARE_R2_PUBLIC_URL`
+
+### 2.3. API Token Oluştur
+
+1. R2 Object Storage ana sayfası → **Account API Tokens** → **Create Account API Token**
+2. **Permissions:** Object Read & Write
+3. **Specify bucket(s):** sadece `bifuder` bucket'ını seçin
+4. Oluşturunca gösterilen **Access Key ID** ve **Secret Access Key**'i kopyalayın (bir daha gösterilmez)
+5. **Account ID**'yi de R2 ana sayfasından veya dashboard URL'inden kopyalayın
+
+---
+
+## ADIM 3: ORTAM DEĞİŞKENLERİNİ AYARLA
+
+`.env.local.example` dosyasını `.env.local` olarak kopyalayıp doldurun:
+
+```bash
+cp .env.local.example .env.local
+```
+
+| Değişken | Nereden alınır |
+|---|---|
+| `DATABASE_URL` | Neon → Connection Details → Pooled connection |
+| `DIRECT_URL` | Neon → Connection Details → Direct connection |
+| `AUTH_SECRET` | `node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"` ile üretin |
+| `CLOUDFLARE_R2_ACCOUNT_ID` | Cloudflare → R2 → Account Details |
+| `CLOUDFLARE_R2_ACCESS_KEY_ID` | ADIM 2.3 |
+| `CLOUDFLARE_R2_SECRET_ACCESS_KEY` | ADIM 2.3 |
+| `CLOUDFLARE_R2_BUCKET_NAME` | `bifuder` |
+| `CLOUDFLARE_R2_PUBLIC_URL` | ADIM 2.2 |
+| `NEXT_PUBLIC_SITE_URL` | `http://localhost:3000` (lokal) / canlı domain (production) |
+
+**Not:** `next.config.ts`'deki `images.remotePatterns` içindeki R2 public hostname'inin de kendi `pub-xxxxxxxx.r2.dev` adresinizle eşleştiğinden emin olun.
+
+---
+
+## ADIM 4: İLK ADMIN KULLANICISINI OLUŞTUR
+
+```bash
+ADMIN_EMAIL=info@bifuder.org ADMIN_PASSWORD=guclu-bir-sifre node scripts/seed-admin.mjs
+```
+
+Bu script idempotenttir — aynı email ile tekrar çalıştırırsanız şifreyi günceller, yeni kullanıcı oluşturmaz.
+
+---
+
+## ADIM 5: GITHUB'A YÜKLE
+
+### 5.1. Repo Oluştur
 
 1. [github.com/new](https://github.com/new)
 2. **Repository name:** `bifuder` (veya istediğin isim)
 3. **Private** (sadece sen göreceksin, önerilir)
 4. **Create repository**
 
-### 2.2. Projeyi Yükle
+### 5.2. Projeyi Yükle
 
 Lokal terminalde proje klasöründe:
 
 ```bash
-git init
-git add .
-git commit -m "İlk yükleme"
-git branch -M main
 git remote add origin https://github.com/KULLANICI_ADIN/bifuder.git
 git push -u origin main
 ```
 
-> 💡 `.env.local` zaten `.gitignore`'da olduğu için yüklenmez (güvenli).
+> 💡 `.env` ve `.env.local` zaten `.gitignore`'da olduğu için yüklenmez (güvenli).
 
 ---
 
-## ADIM 3: VERCEL'E DEPLOY
+## ADIM 6: VERCEL'E DEPLOY
 
-### 3.1. Vercel'e Projeyi İmport Et
+### 6.1. Vercel'e Projeyi İmport Et
 
 1. [vercel.com/new](https://vercel.com/new) → GitHub ile giriş yap
 2. GitHub repolarınız listelenecek → **bifuder** reposunu seç → **Import**
 3. **Framework Preset:** Next.js (otomatik algılanır)
 4. **Root Directory:** boş bırak (kök)
 
-### 3.2. Ortam Değişkenlerini Ekle
+### 6.2. Ortam Değişkenlerini Ekle
 
-**Environment Variables** bölümünde:
+**Environment Variables** bölümünde ADIM 3'teki tüm değişkenleri ekleyin (`DATABASE_URL`, `DIRECT_URL`, `AUTH_SECRET`, `CLOUDFLARE_R2_*`, `NEXT_PUBLIC_SITE_URL`).
 
-| Key | Value |
-|---|---|
-| `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL (1.5'den) |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (1.5'den) |
-
-### 3.3. Deploy Et
+### 6.3. Deploy Et
 
 **Deploy** butonuna tıkla → 1-2 dakika sonra siten canlıda!
 
 URL örneği: `https://bifuder.vercel.app`
 
-### 3.4. Özel Domain (Opsiyonel - bifuder.org için)
+### 6.4. Özel Domain (Opsiyonel - bifuder.org için)
 
 1. Vercel Dashboard → projeniz → **Settings** → **Domains**
 2. `bifuder.org` ve `www.bifuder.org` ekle
@@ -122,16 +159,17 @@ URL örneği: `https://bifuder.vercel.app`
 
 ---
 
-## ADIM 4: SİTEYİ KULLANMAYA BAŞLA
+## ADIM 7: SİTEYİ KULLANMAYA BAŞLA
 
-### 4.1. Admin Paneline Giriş
+### 7.1. Admin Paneline Giriş
 
 1. `https://bifuder.vercel.app/admin/login` adresine git
-2. 1.4'te oluşturduğun e-posta + şifre ile giriş yap
+2. ADIM 4'te oluşturduğun e-posta + şifre ile giriş yap
 3. Dashboard'a yönlendirileceksin
 
-### 4.2. İlk Yapılması Gerekenler
+### 7.2. İlk Yapılması Gerekenler
 
+✅ **Şifre Değiştir**: İlk girişte "Şifre Değiştir" sayfasından geçici şifreyi güncelle
 ✅ **Site Ayarları**: İletişim bilgileri, başkan adı vb. kontrol et
 ✅ **Sayfalar**: "Kuruluş" ve "Misyon-Vizyon" içeriklerini düzenle
 ✅ **Duyurular**: Örnek duyuruları sil, gerçek duyurularını ekle
@@ -149,9 +187,11 @@ Değişiklik yapmadan önce lokalde test etmek istersen:
 # Bağımlılıklar
 npm install
 
-# .env.local oluştur
+# .env.local oluştur (ADIM 3'teki gibi doldur)
 cp .env.local.example .env.local
-# Supabase URL ve anon key'i doldur
+
+# Şema değişikliği varsa uygula
+npx prisma migrate dev
 
 # Çalıştır
 npm run dev
@@ -167,7 +207,7 @@ git commit -m "Açıklama"
 git push
 ```
 
-Vercel otomatik olarak yeni versiyonu deploy eder (~1 dakika).
+Vercel otomatik olarak yeni versiyonu deploy eder (~1 dakika). Şema değişikliği varsa deploy öncesi `npx prisma migrate deploy` çalıştırmayı unutma.
 
 ---
 
@@ -188,22 +228,21 @@ Lokalde değişiklik → git push → GitHub
 ## 🆘 SORUN GİDERME
 
 ### "Veritabanı bağlantı hatası" / 500 error
-→ Vercel Environment Variables doğru mu kontrol et
-→ Supabase RLS politikaları yüklendi mi (`supabase/schema.sql` tekrar çalıştır)
+→ Vercel Environment Variables'da `DATABASE_URL`/`DIRECT_URL` doğru mu kontrol et
+→ Neon projesi uyku modunda mı (free tier'da inaktiflik sonrası uyur, ilk istekte uyanır — birkaç saniye gecikme normaldir)
 
 ### Admin'e giriş yapamıyorum
-→ Supabase Auth > Users'da kullanıcı var mı?
-→ **Auto Confirm User** işaretli mi (yoksa email doğrulanmamış sayılır)
-→ Şifreyi sıfırla: Supabase > Authentication > Users > "..." > Reset password
+→ `scripts/seed-admin.mjs` ile admin kullanıcı oluşturuldu mu?
+→ `AUTH_SECRET` environment variable Vercel'de ayarlı mı?
+→ Şifreyi sıfırlamak için `seed-admin.mjs`'i aynı email ile tekrar çalıştır
 
 ### Dosya yüklenmiyor
-→ Storage bucket'lar oluşturuldu mu? (Storage menüsü)
-→ Bucket'lar **public** mi?
-→ Storage politikaları doğru mu? (`supabase/schema.sql`'de tanımlı)
+→ R2 bucket public erişimi açık mı? (Settings → Public access)
+→ `CLOUDFLARE_R2_*` environment variable'ları eksiksiz mi?
+→ API Token'ın izni "Object Read & Write" mi ve doğru bucket'a bağlı mı?
 
 ### Resimler görünmüyor (broken image)
-→ `next.config.ts`'de `*.supabase.co` izinli mi?
-→ Storage bucket public mi?
+→ `next.config.ts`'de `images.remotePatterns` içinde kendi `pub-xxxxxxxx.r2.dev` hostname'iniz var mı?
 
 ### Build hatası (Vercel'de)
 → Vercel Logs sekmesini kontrol et
@@ -214,12 +253,15 @@ Lokalde değişiklik → git push → GitHub
 
 ## 📊 KULLANIM SINIRLARI (Ücretsiz Tier)
 
-### Supabase Free
-- 500 MB veritabanı (binlerce duyuru/haber için yeterli)
-- 1 GB dosya depolama (PDF/görseller için yeterli)
-- 50,000 aylık aktif kullanıcı
-- 2 GB bant genişliği
+### Neon Free
+- 0.5 GB veritabanı depolama (binlerce duyuru/haber için yeterli)
+- Inaktiflik sonrası "uyku" moduna geçer, ilk istekte otomatik uyanır
 - ✅ Bir dernek sitesi için fazlasıyla yeterli
+
+### Cloudflare R2 Free
+- 10 GB depolama, ayda 1 milyon Class A / 10 milyon Class B işlem
+- **Egress (çıkış trafiği) ücretsiz** — büyük avantaj
+- ✅ PDF/görsel yükleme için fazlasıyla yeterli
 
 ### Vercel Free (Hobby)
 - 100 GB bant genişliği/ay
@@ -229,7 +271,7 @@ Lokalde değişiklik → git push → GitHub
 
 **Ne zaman ücretli plana geçilir?**
 - Aylık 100K+ ziyaretçi olursa Vercel Pro (20 USD/ay)
-- 500MB+ veri biriktiğinde Supabase Pro (25 USD/ay)
+- 0.5GB+ veri biriktiğinde Neon'da bir üst plan gerekebilir
 
 ---
 
@@ -237,7 +279,10 @@ Lokalde değişiklik → git push → GitHub
 
 Modern, ölçeklenebilir bir kurumsal site canlıda! Sorularınız için:
 - Vercel: https://vercel.com/docs
-- Supabase: https://supabase.com/docs
+- Neon: https://neon.tech/docs
+- Cloudflare R2: https://developers.cloudflare.com/r2/
+- Prisma: https://prisma.io/docs
+- Auth.js: https://authjs.dev
 - Next.js: https://nextjs.org/docs
 
 İyi çalışmalar! 🌿

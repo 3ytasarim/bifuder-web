@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { DuyuruForm } from "../duyuru-form";
-import type { Duyuru } from "@/types/database";
 
 export const metadata = { title: "Duyuru Düzenle" };
 
@@ -12,8 +11,7 @@ interface Props {
 
 export default async function DuyuruDuzenlePage({ params }: Props) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from("duyurular").select("*").eq("id", id).single();
+  const data = await prisma.duyuru.findUnique({ where: { id: Number(id) } });
 
   if (!data) notFound();
 
@@ -21,7 +19,7 @@ export default async function DuyuruDuzenlePage({ params }: Props) {
     <div>
       <AdminPageHeader title="Duyuru Düzenle" geriHref="/admin/duyurular" />
       <div className="bg-white rounded-lg border shadow-sm p-6">
-        <DuyuruForm duyuru={data as Duyuru} />
+        <DuyuruForm duyuru={{ ...data, tarih: data.tarih.toISOString().slice(0, 10) }} />
       </div>
     </div>
   );

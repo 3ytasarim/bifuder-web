@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SayfaForm } from "../sayfa-form";
-import type { Sayfa } from "@/types/database";
 
 export const metadata = { title: "Sayfa Düzenle" };
 
@@ -12,8 +11,7 @@ interface Props {
 
 export default async function SayfaDuzenlePage({ params }: Props) {
   const { slug } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from("sayfalar").select("*").eq("slug", slug).single();
+  const data = await prisma.sayfa.findUnique({ where: { slug } });
 
   if (!data) notFound();
 
@@ -21,7 +19,7 @@ export default async function SayfaDuzenlePage({ params }: Props) {
     <div>
       <AdminPageHeader title="Sayfa Düzenle" geriHref="/admin/sayfalar" />
       <div className="bg-white rounded-lg border shadow-sm p-6">
-        <SayfaForm sayfa={data as Sayfa} />
+        <SayfaForm sayfa={data} />
       </div>
     </div>
   );

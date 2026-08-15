@@ -9,7 +9,7 @@ export type Sayfa = {
   slug: string;
   baslik: string;
   icerik: string | null;
-  guncelleme_tarihi: string;
+  guncelleme_tarihi: Date | string | null;
 };
 
 export type Duyuru = {
@@ -19,8 +19,8 @@ export type Duyuru = {
   icerik: string | null;
   dosya_url: string | null;
   tarih: string;
-  aktif: boolean;
-  olusturma_tarihi: string;
+  aktif: boolean | null;
+  olusturma_tarihi: Date | string | null;
 };
 
 export type Haber = {
@@ -30,9 +30,9 @@ export type Haber = {
   icerik: string | null;
   gorsel_url: string | null;
   tarih: string;
-  kategori: string;
-  aktif: boolean;
-  olusturma_tarihi: string;
+  kategori: string | null;
+  aktif: boolean | null;
+  olusturma_tarihi: Date | string | null;
 };
 
 export type Uye = {
@@ -44,8 +44,8 @@ export type Uye = {
   email: string | null;
   web_sitesi: string | null;
   uyelik_tarihi: string | null;
-  aktif: boolean;
-  olusturma_tarihi: string;
+  aktif: boolean | null;
+  olusturma_tarihi: Date | string | null;
 };
 
 export type Firma = {
@@ -56,20 +56,20 @@ export type Firma = {
   telefon: string | null;
   email: string | null;
   adres: string | null;
-  aktif: boolean;
-  olusturma_tarihi: string;
+  aktif: boolean | null;
+  olusturma_tarihi: Date | string | null;
 };
 
 export type Mevzuat = {
   id: number;
   baslik: string;
   aciklama: string | null;
-  kategori: string;
+  kategori: string | null;
   dosya_url: string | null;
   dis_link: string | null;
   yayim_tarihi: string | null;
-  aktif: boolean;
-  olusturma_tarihi: string;
+  aktif: boolean | null;
+  olusturma_tarihi: Date | string | null;
 };
 
 export type ResmiYazisma = {
@@ -79,8 +79,8 @@ export type ResmiYazisma = {
   kurum: string | null;
   dosya_url: string | null;
   yazi_tarihi: string | null;
-  aktif: boolean;
-  olusturma_tarihi: string;
+  aktif: boolean | null;
+  olusturma_tarihi: Date | string | null;
 };
 
 export type IletisimMesaji = {
@@ -90,6 +90,6 @@ export type IletisimMesaji = {
   telefon: string | null;
   konu: string | null;
   mesaj: string;
-  okundu: boolean;
-  olusturma_tarihi: string;
+  okundu: boolean | null;
+  olusturma_tarihi: Date | string | null;
 };

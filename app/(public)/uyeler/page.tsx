@@ -1,19 +1,14 @@
-﻿import { createClient } from "@/lib/supabase/server";
+﻿import { prisma } from "@/lib/prisma";
 import { PageBanner } from "@/components/public/page-banner";
 import { User, MapPin, Phone, Mail, Globe } from "lucide-react";
-import type { Uye } from "@/types/database";
 
 export const metadata = { title: "Üyelerimiz" };
 
 export default async function UyelerPage() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("uyeler")
-    .select("*")
-    .eq("aktif", true)
-    .order("firma_adi", { ascending: true });
-
-  const uyeler = (data ?? []) as Uye[];
+  const uyeler = await prisma.uye.findMany({
+    where: { aktif: true },
+    orderBy: { firma_adi: "asc" },
+  });
 
   return (
     <>

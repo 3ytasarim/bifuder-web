@@ -1,6 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
 import { dosyaSil } from "@/lib/storage/upload";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -9,6 +10,9 @@ export async function duyuruKaydet(
   id: number | null,
   formData: FormData
 ): Promise<{ basarili: boolean; hata?: string }> {
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
+
   const baslik = String(formData.get("baslik") || "").trim();
   const ozet = String(formData.get("ozet") || "").trim() || null;
   const icerik = String(formData.get("icerik") || "") || null;
@@ -30,15 +34,16 @@ export async function duyuruKaydet(
     dosya_url = null;
   }
 
-  const supabase = await createClient();
-  const veri = { baslik, ozet, icerik, tarih, aktif, dosya_url };
+  const veri = { baslik, ozet, icerik, tarih: new Date(tarih), aktif, dosya_url };
 
-  if (id) {
-    const { error } = await supabase.from("duyurular").update(veri).eq("id", id);
-    if (error) return { basarili: false, hata: error.message };
-  } else {
-    const { error } = await supabase.from("duyurular").insert(veri);
-    if (error) return { basarili: false, hata: error.message };
+  try {
+    if (id) {
+      await prisma.duyuru.update({ where: { id }, data: veri });
+    } else {
+      await prisma.duyuru.create({ data: veri });
+    }
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
   }
 
   revalidatePath("/admin/duyurular");
@@ -48,12 +53,17 @@ export async function duyuruKaydet(
 }
 
 export async function duyuruSil(id: number): Promise<{ basarili: boolean; hata?: string }> {
-  const supabase = await createClient();
-  const { data } = await supabase.from("duyurular").select("dosya_url").eq("id", id).single();
-  if (data?.dosya_url) await dosyaSil(data.dosya_url, "duyurular");
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
 
-  const { error } = await supabase.from("duyurular").delete().eq("id", id);
-  if (error) return { basarili: false, hata: error.message };
+  try {
+    const data = await prisma.duyuru.findUnique({ where: { id }, select: { dosya_url: true } });
+    if (data?.dosya_url) await dosyaSil(data.dosya_url, "duyurular");
+
+    await prisma.duyuru.delete({ where: { id } });
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
+  }
 
   revalidatePath("/admin/duyurular");
   revalidatePath("/duyurular");

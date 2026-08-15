@@ -1,11 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, Download } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { PageBanner } from "@/components/public/page-banner";
 import { Button } from "@/components/ui/button";
 import { trTarih, kisalt } from "@/lib/utils";
-import type { Duyuru } from "@/types/database";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -13,31 +12,27 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from("duyurular").select("baslik").eq("id", id).single();
+  const data = await prisma.duyuru.findUnique({
+    where: { id: Number(id) },
+    select: { baslik: true },
+  });
   return { title: data?.baslik ?? "Duyuru" };
 }
 
 export default async function DuyuruDetayPage({ params }: Props) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("duyurular")
-    .select("*")
-    .eq("id", id)
-    .eq("aktif", true)
-    .single();
+  const duyuru = await prisma.duyuru.findFirst({
+    where: { id: Number(id), aktif: true },
+  });
 
-  if (!data) notFound();
-  const duyuru = data as Duyuru;
+  if (!duyuru) notFound();
 
-  const { data: digerler } = await supabase
-    .from("duyurular")
-    .select("id, baslik")
-    .eq("aktif", true)
-    .neq("id", id)
-    .order("tarih", { ascending: false })
-    .limit(5);
+  const digerler = await prisma.duyuru.findMany({
+    where: { aktif: true, id: { not: Number(id) } },
+    select: { id: true, baslik: true },
+    orderBy: { tarih: "desc" },
+    take: 5,
+  });
 
   return (
     <>

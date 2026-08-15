@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Pencil, FileText, Link2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { trTarih } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SilButton } from "@/components/admin/sil-button";
@@ -15,14 +15,11 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { mevzuatSil } from "./actions";
-import type { Mevzuat } from "@/types/database";
 
 export const metadata = { title: "Mevzuat - Admin" };
 
 export default async function MevzuatAdminPage() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("mevzuat").select("*").order("yayim_tarihi", { ascending: false });
-  const mevzuatlar = (data ?? []) as Mevzuat[];
+  const mevzuatlar = await prisma.mevzuat.findMany({ orderBy: { yayim_tarihi: "desc" } });
 
   return (
     <div>

@@ -1,20 +1,25 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
 import { invalidateAyarCache } from "@/lib/ayarlar";
 import { revalidatePath } from "next/cache";
 
 export async function ayarlariKaydet(
   ayarlar: Record<string, string>
 ): Promise<{ basarili: boolean; hata?: string }> {
-  const supabase = await createClient();
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
 
-  for (const [anahtar, deger] of Object.entries(ayarlar)) {
-    const { error } = await supabase
-      .from("site_ayarlar")
-      .update({ deger: deger.trim(), guncelleme_tarihi: new Date().toISOString() })
-      .eq("anahtar", anahtar);
-    if (error) return { basarili: false, hata: error.message };
+  try {
+    for (const [anahtar, deger] of Object.entries(ayarlar)) {
+      await prisma.siteAyar.update({
+        where: { anahtar },
+        data: { deger: deger.trim(), guncelleme_tarihi: new Date() },
+      });
+    }
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
   }
 
   invalidateAyarCache();
