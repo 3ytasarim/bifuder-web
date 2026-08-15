@@ -1,0 +1,219 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// NOT: Aşağıdaki modellerde alan adları bilinçli olarak snake_case (DB kolonlarıyla
+// birebir aynı) bırakıldı — mevcut sayfa/bileşen kodu (d.dosya_url, m.ad_soyad vb.)
+// bu isimlerle yazılmış; @map ile camelCase'e çevirmek 30+ dosyada gereksiz bir
+// JSX/erişim adı değişikliğine yol açardı.
+
+model SiteAyar {
+  id                 Int       @id @default(autoincrement())
+  anahtar            String    @unique @db.VarChar(50)
+  deger              String?
+  guncelleme_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("site_ayarlar")
+}
+
+model Sayfa {
+  id                 Int       @id @default(autoincrement())
+  slug               String    @unique @db.VarChar(100)
+  baslik             String    @db.VarChar(200)
+  icerik             String?
+  guncelleme_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("sayfalar")
+}
+
+model Duyuru {
+  id                Int       @id @default(autoincrement())
+  baslik            String    @db.VarChar(255)
+  ozet              String?   @db.VarChar(500)
+  icerik            String?
+  dosya_url         String?
+  tarih             DateTime  @db.Date
+  aktif             Boolean?  @default(true)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("duyurular")
+}
+
+model Haber {
+  id                Int       @id @default(autoincrement())
+  baslik            String    @db.VarChar(255)
+  ozet              String?   @db.VarChar(500)
+  icerik            String?
+  gorsel_url        String?
+  tarih             DateTime  @db.Date
+  kategori          String?   @default("Haber") @db.VarChar(50)
+  aktif             Boolean?  @default(true)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("haberler")
+}
+
+model Uye {
+  id                Int            @id @default(autoincrement())
+  firma_adi         String         @db.VarChar(255)
+  yetkili_ad_soyad  String?        @db.VarChar(100)
+  sehir             String?        @db.VarChar(50)
+  telefon           String?        @db.VarChar(30)
+  email             String?        @db.VarChar(100)
+  web_sitesi        String?        @db.VarChar(255)
+  uyelik_tarihi     DateTime?      @db.Date
+  aktif             Boolean?       @default(true)
+  olusturma_tarihi  DateTime?      @default(now()) @db.Timestamptz(6)
+  kategori          String?        @default("Firma") @db.VarChar(50)
+  aidatlar          Aidat[]
+  sertifikalar      Sertifika[]
+
+  @@map("uyeler")
+}
+
+model FirmaFumigasyon {
+  id                Int       @id @default(autoincrement())
+  firma_adi         String    @db.VarChar(255)
+  ruhsat_no         String?   @db.VarChar(100)
+  sehir             String?   @db.VarChar(50)
+  telefon           String?   @db.VarChar(30)
+  email             String?   @db.VarChar(100)
+  adres             String?
+  aktif             Boolean?  @default(true)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("firmalar_fumigasyon")
+}
+
+model FirmaBiyosidal {
+  id                Int       @id @default(autoincrement())
+  firma_adi         String    @db.VarChar(255)
+  ruhsat_no         String?   @db.VarChar(100)
+  sehir             String?   @db.VarChar(50)
+  telefon           String?   @db.VarChar(100)
+  email             String?   @db.VarChar(100)
+  adres             String?
+  aktif             Boolean?  @default(true)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("firmalar_biyosidal")
+}
+
+model Mevzuat {
+  id                Int       @id @default(autoincrement())
+  baslik            String    @db.VarChar(255)
+  aciklama          String?
+  kategori          String?   @default("Yönetmelik") @db.VarChar(100)
+  dosya_url         String?
+  dis_link          String?   @db.VarChar(500)
+  yayim_tarihi      DateTime? @db.Date
+  aktif             Boolean?  @default(true)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("mevzuat")
+}
+
+model ResmiYazisma {
+  id                Int       @id @default(autoincrement())
+  baslik            String    @db.VarChar(255)
+  aciklama          String?
+  kurum             String?   @db.VarChar(255)
+  dosya_url         String?
+  yazi_tarihi       DateTime? @db.Date
+  aktif             Boolean?  @default(true)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("resmi_yazismalar")
+}
+
+model IletisimMesaji {
+  id                Int       @id @default(autoincrement())
+  ad_soyad          String    @db.VarChar(100)
+  email             String    @db.VarChar(100)
+  telefon           String?   @db.VarChar(30)
+  konu              String?   @db.VarChar(200)
+  mesaj             String
+  okundu            Boolean?  @default(false)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("iletisim_mesajlari")
+}
+
+model Aidat {
+  id                Int       @id @default(autoincrement())
+  uye_id            Int
+  donem_tipi        String    @default("Yillik") @db.VarChar(10)
+  yil               Int
+  ay                Int?
+  tutar             Decimal   @default(0) @db.Decimal(10, 2)
+  odeme_tarihi      DateTime? @db.Date
+  aciklama          String?   @db.VarChar(255)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+  uye               Uye       @relation(fields: [uye_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@map("aidatlar")
+}
+
+model Sertifika {
+  id                Int       @id @default(autoincrement())
+  sertifika_no      String    @unique @db.VarChar(50)
+  uye_id            Int?
+  firma_adi         String    @db.VarChar(500)
+  ad_soyad          String    @db.VarChar(255)
+  tip               String?   @default("Üyelik") @db.VarChar(50)
+  tarih             DateTime  @default(dbgenerated("CURRENT_DATE")) @db.Date
+  aciklama          String?
+  pdf_url           String?
+  olusturan_email   String?   @db.VarChar(255)
+  aktif             Boolean?  @default(true)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+  uye               Uye?      @relation(fields: [uye_id], references: [id], onDelete: Cascade, onUpdate: NoAction)
+
+  @@index([sertifika_no], map: "idx_sertifika_no")
+  @@index([tarih(sort: Desc)], map: "idx_sertifika_tarih")
+  @@index([uye_id], map: "idx_sertifika_uye")
+  @@map("sertifikalar")
+}
+
+model SliderSlide {
+  id                Int       @id @default(autoincrement())
+  gorsel_url        String
+  baslik            String?   @db.VarChar(200)
+  alt_metin         String?   @db.VarChar(300)
+  buton_metni       String?   @db.VarChar(50)
+  buton_link        String?   @db.VarChar(255)
+  sira              Int?      @default(0)
+  aktif             Boolean?  @default(true)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("slider_slides")
+}
+
+model YonetimKuruluUyesi {
+  id                Int       @id @default(autoincrement())
+  ad_soyad          String    @db.VarChar(150)
+  gorev             String    @db.VarChar(100)
+  grup              String    @default("YK Asil") @db.VarChar(50)
+  sira              Int?      @default(0)
+  aktif             Boolean?  @default(true)
+  olusturma_tarihi  DateTime? @default(now()) @db.Timestamptz(6)
+
+  @@map("yonetim_kurulu")
+}
+
+// Yeni tablo (Auth.js için) — buradaki alanlar camelCase, çünkü bunu okuyan
+// tek kod da bu migrasyonla birlikte yazıldı (auth.ts, seed-admin.mjs, sifre-degistir).
+model AdminUser {
+  id            Int      @id @default(autoincrement())
+  email         String   @unique @db.VarChar(255)
+  passwordHash  String   @map("password_hash")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("admin_users")
+}

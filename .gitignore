@@ -29,6 +29,7 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # env files (do NOT commit!)
+.env
 .env*.local
 .env.production
 .env.development
