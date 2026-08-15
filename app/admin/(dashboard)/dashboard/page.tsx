@@ -10,7 +10,7 @@ import {
   Globe,
   Plus,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { trTarih, kisalt } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -24,17 +24,20 @@ import {
 
 export const metadata = { title: "Gösterge Paneli - Admin" };
 
-async function sayim(table: string, sadeceAktif = true) {
-  const supabase = await createClient();
-  const q = supabase.from(table).select("*", { count: "exact", head: true });
-  if (sadeceAktif) q.eq("aktif", true);
-  const { count } = await q;
-  return count ?? 0;
+const sayimFns: Record<string, (aktifFiltre: boolean) => Promise<number>> = {
+  duyurular: (f) => prisma.duyuru.count(f ? { where: { aktif: true } } : undefined),
+  haberler: (f) => prisma.haber.count(f ? { where: { aktif: true } } : undefined),
+  uyeler: (f) => prisma.uye.count(f ? { where: { aktif: true } } : undefined),
+  firmalar_fumigasyon: (f) => prisma.firmaFumigasyon.count(f ? { where: { aktif: true } } : undefined),
+  firmalar_biyosidal: (f) => prisma.firmaBiyosidal.count(f ? { where: { aktif: true } } : undefined),
+  mevzuat: (f) => prisma.mevzuat.count(f ? { where: { aktif: true } } : undefined),
+};
+
+async function sayim(table: keyof typeof sayimFns, sadeceAktif = true) {
+  return sayimFns[table](sadeceAktif);
 }
 
 export default async function DashboardPage() {
-  const supabase = await createClient();
-
   const [
     duyuru,
     haber,
@@ -51,21 +54,11 @@ export default async function DashboardPage() {
     sayim("firmalar_fumigasyon"),
     sayim("firmalar_biyosidal"),
     sayim("mevzuat"),
-    (async () => {
-      const { count } = await supabase
-        .from("iletisim_mesajlari")
-        .select("*", { count: "exact", head: true })
-        .eq("okundu", false);
-      return count ?? 0;
-    })(),
-    (async () => {
-      const { data } = await supabase
-        .from("iletisim_mesajlari")
-        .select("*")
-        .order("olusturma_tarihi", { ascending: false })
-        .limit(5);
-      return data ?? [];
-    })(),
+    prisma.iletisimMesaji.count({ where: { okundu: false } }),
+    prisma.iletisimMesaji.findMany({
+      orderBy: { olusturma_tarihi: "desc" },
+      take: 5,
+    }),
   ]);
 
   const stats = [

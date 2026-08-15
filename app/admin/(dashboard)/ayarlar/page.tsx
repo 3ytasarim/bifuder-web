@@ -1,15 +1,13 @@
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AyarlarForm } from "./ayarlar-form";
-import type { SiteAyar } from "@/types/database";
 
 export const metadata = { title: "Site Ayarları - Admin" };
 
 export default async function AyarlarAdminPage() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("site_ayarlar").select("*");
+  const data = await prisma.siteAyar.findMany();
   const ayarlar: Record<string, string> = {};
-  (data as SiteAyar[] | null)?.forEach((a) => {
+  data.forEach((a) => {
     ayarlar[a.anahtar] = a.deger ?? "";
   });
 

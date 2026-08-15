@@ -1,6 +1,6 @@
 ﻿import Link from "next/link";
 import { Pencil } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { trTarih } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Button } from "@/components/ui/button";
@@ -14,14 +14,10 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import type { Sayfa } from "@/types/database";
-
 export const metadata = { title: "Sayfalar - Admin" };
 
 export default async function SayfalarAdminPage() {
-  const supabase = await createClient();
-  const { data } = await supabase.from("sayfalar").select("*").order("id");
-  const sayfalar = (data ?? []) as Sayfa[];
+  const sayfalar = await prisma.sayfa.findMany({ orderBy: { id: "asc" } });
 
   return (
     <div>

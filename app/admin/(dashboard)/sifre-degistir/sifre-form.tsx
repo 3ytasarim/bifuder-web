@@ -68,7 +68,7 @@ export function SifreForm() {
       <Alert>
         <Shield className="h-4 w-4" />
         <AlertDescription className="text-xs">
-          Supabase Auth ile güvenli şekilde şifre değiştirilir. Mevcut şifreyi doğrulamak için bir önceki giriş oturumu kullanılır.
+          Şifreniz güvenli şekilde hash'lenerek saklanır. Değişiklik için mevcut oturumunuzun geçerli olması yeterlidir.
         </AlertDescription>
       </Alert>
     </form>

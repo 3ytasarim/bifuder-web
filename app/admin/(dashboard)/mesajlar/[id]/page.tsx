@@ -1,12 +1,11 @@
 import { notFound } from "next/navigation";
 import { Reply } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { trTarih } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { Button } from "@/components/ui/button";
 import { MesajSilButton } from "./mesaj-sil-button";
 import { mesajOkunduIsaretle } from "../actions";
-import type { IletisimMesaji } from "@/types/database";
 
 export const metadata = { title: "Mesaj Detayı" };
 
@@ -16,17 +15,15 @@ interface Props {
 
 export default async function MesajDetayPage({ params }: Props) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from("iletisim_mesajlari").select("*").eq("id", id).single();
-  if (!data) notFound();
-  const mesaj = data as IletisimMesaji;
+  const mesaj = await prisma.iletisimMesaji.findUnique({ where: { id: Number(id) } });
+  if (!mesaj) notFound();
 
   // Okundu olarak işaretle
   if (!mesaj.okundu) {
     await mesajOkunduIsaretle(mesaj.id);
   }
 
-  const tarih = new Date(mesaj.olusturma_tarihi);
+  const tarih = mesaj.olusturma_tarihi ? new Date(mesaj.olusturma_tarihi) : new Date();
   const saat = `${String(tarih.getHours()).padStart(2, "0")}:${String(tarih.getMinutes()).padStart(2, "0")}`;
 
   return (

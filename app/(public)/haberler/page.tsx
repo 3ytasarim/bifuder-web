@@ -1,23 +1,18 @@
 ﻿import Link from "next/link";
 import Image from "next/image";
 import { Calendar, ArrowRight, Newspaper } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { PageBanner } from "@/components/public/page-banner";
 import { Badge } from "@/components/ui/badge";
 import { trTarih, kisalt } from "@/lib/utils";
-import type { Haber } from "@/types/database";
 
 export const metadata = { title: "Haberler ve Blog" };
 
 export default async function HaberlerPage() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("haberler")
-    .select("*")
-    .eq("aktif", true)
-    .order("tarih", { ascending: false });
-
-  const haberler = (data ?? []) as Haber[];
+  const haberler = await prisma.haber.findMany({
+    where: { aktif: true },
+    orderBy: { tarih: "desc" },
+  });
 
   return (
     <>

@@ -1,8 +1,7 @@
 import { notFound } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { HaberForm } from "../haber-form";
-import type { Haber } from "@/types/database";
 
 export const metadata = { title: "Haber Düzenle" };
 
@@ -12,8 +11,7 @@ interface Props {
 
 export default async function HaberDuzenlePage({ params }: Props) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from("haberler").select("*").eq("id", id).single();
+  const data = await prisma.haber.findUnique({ where: { id: Number(id) } });
 
   if (!data) notFound();
 
@@ -21,7 +19,7 @@ export default async function HaberDuzenlePage({ params }: Props) {
     <div>
       <AdminPageHeader title="Haber Düzenle" geriHref="/admin/haberler" />
       <div className="bg-white rounded-lg border shadow-sm p-6">
-        <HaberForm haber={data as Haber} />
+        <HaberForm haber={{ ...data, tarih: data.tarih.toISOString().slice(0, 10) }} />
       </div>
     </div>
   );

@@ -2,11 +2,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { PageBanner } from "@/components/public/page-banner";
 import { Badge } from "@/components/ui/badge";
 import { trTarih, kisalt } from "@/lib/utils";
-import type { Haber } from "@/types/database";
 
 interface Props {
   params: Promise<{ id: string }>;
@@ -14,31 +13,27 @@ interface Props {
 
 export async function generateMetadata({ params }: Props) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase.from("haberler").select("baslik").eq("id", id).single();
+  const data = await prisma.haber.findUnique({
+    where: { id: Number(id) },
+    select: { baslik: true },
+  });
   return { title: data?.baslik ?? "Haber" };
 }
 
 export default async function HaberDetayPage({ params }: Props) {
   const { id } = await params;
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("haberler")
-    .select("*")
-    .eq("id", id)
-    .eq("aktif", true)
-    .single();
+  const haber = await prisma.haber.findFirst({
+    where: { id: Number(id), aktif: true },
+  });
 
-  if (!data) notFound();
-  const haber = data as Haber;
+  if (!haber) notFound();
 
-  const { data: digerler } = await supabase
-    .from("haberler")
-    .select("id, baslik")
-    .eq("aktif", true)
-    .neq("id", id)
-    .order("tarih", { ascending: false })
-    .limit(5);
+  const digerler = await prisma.haber.findMany({
+    where: { aktif: true, id: { not: Number(id) } },
+    select: { id: true, baslik: true },
+    orderBy: { tarih: "desc" },
+    take: 5,
+  });
 
   return (
     <>

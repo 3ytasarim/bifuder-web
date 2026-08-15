@@ -1,6 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
@@ -8,6 +9,9 @@ export async function firmaKaydet(
   id: number | null,
   formData: FormData
 ): Promise<{ basarili: boolean; hata?: string }> {
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
+
   const firma_adi = String(formData.get("firma_adi") || "").trim();
   if (!firma_adi) return { basarili: false, hata: "Firma adı zorunludur." };
 
@@ -21,13 +25,14 @@ export async function firmaKaydet(
     aktif: formData.get("aktif") === "on",
   };
 
-  const supabase = await createClient();
-  if (id) {
-    const { error } = await supabase.from("firmalar_fumigasyon").update(veri).eq("id", id);
-    if (error) return { basarili: false, hata: error.message };
-  } else {
-    const { error } = await supabase.from("firmalar_fumigasyon").insert(veri);
-    if (error) return { basarili: false, hata: error.message };
+  try {
+    if (id) {
+      await prisma.firmaFumigasyon.update({ where: { id }, data: veri });
+    } else {
+      await prisma.firmaFumigasyon.create({ data: veri });
+    }
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
   }
 
   revalidatePath("/admin/firmalar-fumigasyon");
@@ -36,9 +41,14 @@ export async function firmaKaydet(
 }
 
 export async function firmaSil(id: number): Promise<{ basarili: boolean; hata?: string }> {
-  const supabase = await createClient();
-  const { error } = await supabase.from("firmalar_fumigasyon").delete().eq("id", id);
-  if (error) return { basarili: false, hata: error.message };
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
+
+  try {
+    await prisma.firmaFumigasyon.delete({ where: { id } });
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
+  }
   revalidatePath("/admin/firmalar-fumigasyon");
   revalidatePath("/ruhsatli-fumigasyon");
   return { basarili: true };

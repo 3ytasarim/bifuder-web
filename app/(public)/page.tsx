@@ -12,27 +12,22 @@ import {
   BookOpen,
   FileText,
 } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { HeroSlider } from "@/components/public/hero-slider";
 import { tarihParcala, kisalt } from "@/lib/utils";
-import type { Duyuru, Haber } from "@/types/database";
 
 export default async function HomePage() {
-  const supabase = await createClient();
-
-  const [{ data: duyurular }, { data: haberler }] = await Promise.all([
-    supabase
-      .from("duyurular")
-      .select("*")
-      .eq("aktif", true)
-      .order("tarih", { ascending: false })
-      .limit(5),
-    supabase
-      .from("haberler")
-      .select("*")
-      .eq("aktif", true)
-      .order("tarih", { ascending: false })
-      .limit(3),
+  const [duyurular, haberler] = await Promise.all([
+    prisma.duyuru.findMany({
+      where: { aktif: true },
+      orderBy: { tarih: "desc" },
+      take: 5,
+    }),
+    prisma.haber.findMany({
+      where: { aktif: true },
+      orderBy: { tarih: "desc" },
+      take: 3,
+    }),
   ]);
 
   return (
@@ -89,7 +84,7 @@ export default async function HomePage() {
                 <p className="text-gray-500 text-sm">Henüz duyuru bulunmamaktadır.</p>
               ) : (
                 <div className="space-y-3">
-                  {(duyurular as Duyuru[]).map((d) => {
+                  {duyurular.map((d) => {
                     const t = tarihParcala(d.tarih);
                     return (
                       <Link key={d.id} href={`/duyurular/${d.id}`} className="block group">
@@ -129,7 +124,7 @@ export default async function HomePage() {
                 <p className="text-gray-500 text-sm">Henüz haber bulunmamaktadır.</p>
               ) : (
                 <div className="space-y-3">
-                  {(haberler as Haber[]).map((h) => {
+                  {haberler.map((h) => {
                     const t = tarihParcala(h.tarih);
                     return (
                       <Link key={h.id} href={`/haberler/${h.id}`} className="block group">

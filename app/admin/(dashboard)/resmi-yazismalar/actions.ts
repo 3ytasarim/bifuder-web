@@ -1,6 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
 import { dosyaSil } from "@/lib/storage/upload";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -9,6 +10,9 @@ export async function yazismaKaydet(
   id: number | null,
   formData: FormData
 ): Promise<{ basarili: boolean; hata?: string }> {
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
+
   const baslik = String(formData.get("baslik") || "").trim();
   if (!baslik) return { basarili: false, hata: "Başlık zorunludur." };
 
@@ -25,22 +29,25 @@ export async function yazismaKaydet(
     dosya_url = null;
   }
 
+  const yaziTarihiStr = String(formData.get("yazi_tarihi") || "") || null;
+
   const veri = {
     baslik,
     aciklama: String(formData.get("aciklama") || "").trim() || null,
     kurum: String(formData.get("kurum") || "").trim() || null,
     dosya_url,
-    yazi_tarihi: String(formData.get("yazi_tarihi") || "") || null,
+    yazi_tarihi: yaziTarihiStr ? new Date(yaziTarihiStr) : null,
     aktif: formData.get("aktif") === "on",
   };
 
-  const supabase = await createClient();
-  if (id) {
-    const { error } = await supabase.from("resmi_yazismalar").update(veri).eq("id", id);
-    if (error) return { basarili: false, hata: error.message };
-  } else {
-    const { error } = await supabase.from("resmi_yazismalar").insert(veri);
-    if (error) return { basarili: false, hata: error.message };
+  try {
+    if (id) {
+      await prisma.resmiYazisma.update({ where: { id }, data: veri });
+    } else {
+      await prisma.resmiYazisma.create({ data: veri });
+    }
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
   }
 
   revalidatePath("/admin/resmi-yazismalar");
@@ -49,12 +56,17 @@ export async function yazismaKaydet(
 }
 
 export async function yazismaSil(id: number): Promise<{ basarili: boolean; hata?: string }> {
-  const supabase = await createClient();
-  const { data } = await supabase.from("resmi_yazismalar").select("dosya_url").eq("id", id).single();
-  if (data?.dosya_url) await dosyaSil(data.dosya_url, "yazismalar");
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
 
-  const { error } = await supabase.from("resmi_yazismalar").delete().eq("id", id);
-  if (error) return { basarili: false, hata: error.message };
+  try {
+    const data = await prisma.resmiYazisma.findUnique({ where: { id }, select: { dosya_url: true } });
+    if (data?.dosya_url) await dosyaSil(data.dosya_url, "yazismalar");
+
+    await prisma.resmiYazisma.delete({ where: { id } });
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
+  }
   revalidatePath("/admin/resmi-yazismalar");
   revalidatePath("/resmi-yazismalar");
   return { basarili: true };

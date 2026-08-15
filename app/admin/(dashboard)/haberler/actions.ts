@@ -1,6 +1,7 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
 import { dosyaSil } from "@/lib/storage/upload";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -9,6 +10,9 @@ export async function haberKaydet(
   id: number | null,
   formData: FormData
 ): Promise<{ basarili: boolean; hata?: string }> {
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
+
   const baslik = String(formData.get("baslik") || "").trim();
   const ozet = String(formData.get("ozet") || "").trim() || null;
   const icerik = String(formData.get("icerik") || "") || null;
@@ -31,15 +35,16 @@ export async function haberKaydet(
     gorsel_url = null;
   }
 
-  const supabase = await createClient();
-  const veri = { baslik, ozet, icerik, tarih, kategori, aktif, gorsel_url };
+  const veri = { baslik, ozet, icerik, tarih: new Date(tarih), kategori, aktif, gorsel_url };
 
-  if (id) {
-    const { error } = await supabase.from("haberler").update(veri).eq("id", id);
-    if (error) return { basarili: false, hata: error.message };
-  } else {
-    const { error } = await supabase.from("haberler").insert(veri);
-    if (error) return { basarili: false, hata: error.message };
+  try {
+    if (id) {
+      await prisma.haber.update({ where: { id }, data: veri });
+    } else {
+      await prisma.haber.create({ data: veri });
+    }
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
   }
 
   revalidatePath("/admin/haberler");
@@ -49,12 +54,17 @@ export async function haberKaydet(
 }
 
 export async function haberSil(id: number): Promise<{ basarili: boolean; hata?: string }> {
-  const supabase = await createClient();
-  const { data } = await supabase.from("haberler").select("gorsel_url").eq("id", id).single();
-  if (data?.gorsel_url) await dosyaSil(data.gorsel_url, "haberler");
+  const session = await auth();
+  if (!session?.user) return { basarili: false, hata: "Yetkisiz erişim." };
 
-  const { error } = await supabase.from("haberler").delete().eq("id", id);
-  if (error) return { basarili: false, hata: error.message };
+  try {
+    const data = await prisma.haber.findUnique({ where: { id }, select: { gorsel_url: true } });
+    if (data?.gorsel_url) await dosyaSil(data.gorsel_url, "haberler");
+
+    await prisma.haber.delete({ where: { id } });
+  } catch (e) {
+    return { basarili: false, hata: e instanceof Error ? e.message : "Bilinmeyen hata" };
+  }
 
   revalidatePath("/admin/haberler");
   revalidatePath("/haberler");

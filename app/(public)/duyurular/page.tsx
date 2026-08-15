@@ -1,21 +1,16 @@
 ﻿import Link from "next/link";
 import { Paperclip } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { PageBanner } from "@/components/public/page-banner";
 import { tarihParcala, kisalt } from "@/lib/utils";
-import type { Duyuru } from "@/types/database";
 
 export const metadata = { title: "Duyurular" };
 
 export default async function DuyurularPage() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("duyurular")
-    .select("*")
-    .eq("aktif", true)
-    .order("tarih", { ascending: false });
-
-  const duyurular = (data ?? []) as Duyuru[];
+  const duyurular = await prisma.duyuru.findMany({
+    where: { aktif: true },
+    orderBy: { tarih: "desc" },
+  });
 
   return (
     <>

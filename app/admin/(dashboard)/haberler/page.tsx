@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import Image from "next/image";
 import { Eye, Pencil, Newspaper } from "lucide-react";
-import { createClient } from "@/lib/supabase/server";
+import { prisma } from "@/lib/prisma";
 import { trTarih } from "@/lib/utils";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { SilButton } from "@/components/admin/sil-button";
@@ -16,18 +16,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { haberSil } from "./actions";
-import type { Haber } from "@/types/database";
 
 export const metadata = { title: "Haberler - Admin" };
 
 export default async function HaberlerAdminPage() {
-  const supabase = await createClient();
-  const { data } = await supabase
-    .from("haberler")
-    .select("*")
-    .order("tarih", { ascending: false });
-
-  const haberler = (data ?? []) as Haber[];
+  const haberler = await prisma.haber.findMany({
+    orderBy: { tarih: "desc" },
+  });
 
   return (
     <div>
