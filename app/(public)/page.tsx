@@ -1,4 +1,4 @@
-﻿import Link from "next/link";
+import Link from "next/link";
 import {
   Award,
   ShieldCheck,
@@ -11,13 +11,16 @@ import {
   Droplet,
   BookOpen,
   FileText,
+  MapPin,
 } from "lucide-react";
 import { prisma } from "@/lib/prisma";
-import { HeroSlider } from "@/components/public/hero-slider";
+import { HeroSlider, type HeroSlide } from "@/components/public/hero-slider";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { tarihParcala, kisalt } from "@/lib/utils";
 
 export default async function HomePage() {
-  const [duyurular, haberler] = await Promise.all([
+  const [duyurular, haberler, uyeler, uyeSayisi, sliderData] = await Promise.all([
     prisma.duyuru.findMany({
       where: { aktif: true },
       orderBy: { tarih: "desc" },
@@ -28,11 +31,66 @@ export default async function HomePage() {
       orderBy: { tarih: "desc" },
       take: 3,
     }),
+    prisma.uye.findMany({ where: { aktif: true } }),
+    prisma.uye.count({ where: { aktif: true } }),
+    prisma.sliderSlide.findMany({ where: { aktif: true }, orderBy: { sira: "asc" } }),
   ]);
+  // Postgres'in varsayılan sıralaması Türkçe harfleri (İ, Ş, Ğ...) doğru
+  // alfabetik sıraya koymuyor — bu yüzden sıralama uygulama tarafında yapılıyor.
+  uyeler.sort((a, b) => a.firma_adi.localeCompare(b.firma_adi, "tr"));
+  uyeler.splice(12);
+
+  const heroSlides: HeroSlide[] = sliderData.map((s) => ({
+    image: s.gorsel_url,
+    baslik: s.baslik,
+    alt_metin: s.alt_metin,
+    buton_metni: s.buton_metni,
+    buton_link: s.buton_link,
+  }));
 
   return (
     <>
-      <HeroSlider />
+      <HeroSlider slides={heroSlides} />
+
+      {/* İstatistik bandı */}
+      <section className="bg-bifuder-navy-dark text-white">
+        <div className="container mx-auto px-4 py-7">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-y-5 gap-x-4 text-center">
+            <div>
+              <div className="text-3xl md:text-4xl font-bold text-bifuder-green-light leading-none">
+                {uyeSayisi}+
+              </div>
+              <div className="text-xs md:text-sm uppercase tracking-wider text-white/80 mt-1.5">
+                Üye Firma
+              </div>
+            </div>
+            <div className="md:border-l md:border-white/15">
+              <div className="text-3xl md:text-4xl font-bold text-bifuder-green-light leading-none">
+                5
+              </div>
+              <div className="text-xs md:text-sm uppercase tracking-wider text-white/80 mt-1.5">
+                Üyelik Kategorisi
+              </div>
+            </div>
+            <div className="md:border-l md:border-white/15">
+              <div className="text-base md:text-lg font-bold text-bifuder-green-light leading-tight pt-1">
+                Ruhsatlı &<br className="md:hidden" /> Sertifikalı
+              </div>
+              <div className="text-xs md:text-sm uppercase tracking-wider text-white/80 mt-1.5">
+                Yetkili Firmalar
+              </div>
+            </div>
+            <div className="md:border-l md:border-white/15">
+              <div className="text-base md:text-lg font-bold text-bifuder-green-light leading-tight pt-1">
+                Mevzuata<br className="md:hidden" /> Uygun
+              </div>
+              <div className="text-xs md:text-sm uppercase tracking-wider text-white/80 mt-1.5">
+                Standart Uygulama
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* Özellikler */}
       <section className="py-16 md:py-20 bg-bifuder-cream">
@@ -185,6 +243,54 @@ export default async function HomePage() {
           </div>
         </div>
       </section>
+
+      {/* Üyelerimiz */}
+      {uyeler.length > 0 && (
+        <section className="py-16 md:py-20">
+          <div className="container mx-auto px-4">
+            <div className="text-center mb-12">
+              <h3 className="text-2xl md:text-3xl font-bold text-bifuder-navy-dark mb-3 inline-block relative pb-3">
+                Üyelerimiz
+                <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-16 h-1 bg-bifuder-green rounded-full" />
+              </h3>
+              <p className="text-gray-600 max-w-xl mx-auto">
+                BİFUDER çatısı altında {uyeSayisi}+ ruhsatlı firma birlikte hareket ediyor.
+              </p>
+            </div>
+
+            <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+              {uyeler.map((u) => (
+                <div
+                  key={u.id}
+                  className="bg-white rounded-lg p-5 border hover:border-bifuder-green hover:shadow-md hover:-translate-y-1 transition-all"
+                >
+                  <h5 className="font-bold text-sm text-bifuder-navy-dark leading-snug mb-2 line-clamp-2 min-h-[2.5rem]">
+                    {u.firma_adi}
+                  </h5>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-gray-500 flex items-center gap-1 truncate">
+                      {u.sehir && <><MapPin className="h-3 w-3 text-bifuder-green shrink-0" /> {u.sehir}</>}
+                    </span>
+                    {u.kategori && (
+                      <Badge variant="secondary" className="text-[10px] py-0 px-1.5 shrink-0">
+                        {u.kategori}
+                      </Badge>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="text-center mt-10">
+              <Button asChild size="lg">
+                <Link href="/uyeler">
+                  Tüm Üyelerimizi Görün <ArrowRight className="ml-1 h-4 w-4" />
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
     </>
   );
 }

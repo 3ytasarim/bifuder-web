@@ -12,10 +12,9 @@ import {
 export const metadata = { title: "Ruhsatlı Genel Fumigasyon Firmaları" };
 
 export default async function FumigasyonPage() {
-  const firmalar = await prisma.firmaFumigasyon.findMany({
-    where: { aktif: true },
-    orderBy: { firma_adi: "asc" },
-  });
+  const firmalar = await prisma.firmaFumigasyon.findMany({ where: { aktif: true } });
+  // Postgres'in varsayılan sıralaması Türkçe harfleri doğru sıraya koymuyor.
+  firmalar.sort((a, b) => a.firma_adi.localeCompare(b.firma_adi, "tr"));
 
   return (
     <>

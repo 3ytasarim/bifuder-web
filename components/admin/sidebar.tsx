@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import Image from "next/image";
@@ -8,7 +8,10 @@ import {
   Megaphone,
   Newspaper,
   FileText,
+  GalleryHorizontal,
   Users,
+  UserCog,
+  Wallet,
   ClipboardCheck,
   Droplet,
   BookOpen,
@@ -16,6 +19,7 @@ import {
   MessageSquare,
   Settings,
   Key,
+  Award,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -31,6 +35,7 @@ const menu: MenuItem[] = [
   {
     section: "İçerik",
     items: [
+      { label: "Slider", href: "/admin/slider", icon: GalleryHorizontal },
       { label: "Duyurular", href: "/admin/duyurular", icon: Megaphone },
       { label: "Haberler & Blog", href: "/admin/haberler", icon: Newspaper },
       { label: "Sayfalar", href: "/admin/sayfalar", icon: FileText },
@@ -39,9 +44,17 @@ const menu: MenuItem[] = [
   {
     section: "Üyeler & Firmalar",
     items: [
+      { label: "Yönetim Kurulu", href: "/admin/yonetim-kurulu", icon: UserCog },
       { label: "Üyeler", href: "/admin/uyeler", icon: Users },
       { label: "Ruhs. Fumigasyon", href: "/admin/firmalar-fumigasyon", icon: ClipboardCheck },
       { label: "Ruhs. Biyosidal", href: "/admin/firmalar-biyosidal", icon: Droplet },
+      { label: "Sertifikalar", href: "/admin/sertifikalar", icon: Award },
+    ],
+  },
+  {
+    section: "Mali İşler",
+    items: [
+      { label: "Aidatlar", href: "/admin/aidatlar", icon: Wallet },
     ],
   },
   {

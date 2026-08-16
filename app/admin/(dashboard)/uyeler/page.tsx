@@ -18,7 +18,9 @@ import { uyeSil } from "./actions";
 export const metadata = { title: "Üyeler - Admin" };
 
 export default async function UyelerAdminPage() {
-  const uyeler = await prisma.uye.findMany({ orderBy: { firma_adi: "asc" } });
+  const uyeler = await prisma.uye.findMany();
+  // Postgres'in varsayılan sıralaması Türkçe harfleri doğru sıraya koymuyor.
+  uyeler.sort((a, b) => a.firma_adi.localeCompare(b.firma_adi, "tr"));
 
   return (
     <div>

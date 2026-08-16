@@ -18,7 +18,9 @@ import { firmaSil } from "./actions";
 export const metadata = { title: "Ruhsatlı Fumigasyon Firmaları - Admin" };
 
 export default async function FirmalarAdminPage() {
-  const firmalar = await prisma.firmaFumigasyon.findMany({ orderBy: { firma_adi: "asc" } });
+  const firmalar = await prisma.firmaFumigasyon.findMany();
+  // Postgres'in varsayılan sıralaması Türkçe harfleri doğru sıraya koymuyor.
+  firmalar.sort((a, b) => a.firma_adi.localeCompare(b.firma_adi, "tr"));
 
   return (
     <div>

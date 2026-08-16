@@ -95,11 +95,11 @@ export async function PublicFooter() {
             <h5 className="text-white font-semibold mb-4 pb-2 border-b-2 border-bifuder-green inline-block">
               Önerilen Yazılım
             </h5>
-            <a href="https://pestservis.com" target="_blank" rel="noreferrer" className="block bg-white/5 hover:bg-white/10 rounded-lg p-4 transition-colors group">
+            <a href="https://pestshield.com.tr/" target="_blank" rel="noreferrer" className="block bg-white/5 hover:bg-white/10 rounded-lg p-4 transition-colors group">
               <div className="bg-white rounded p-3 mb-3 inline-block">
                 <Image
-                  src="/images/pestservis-logo.png"
-                  alt="PestServis"
+                  src="/images/pestshield-logo.png"
+                  alt="PestShield"
                   width={140}
                   height={40}
                   className="h-10 w-auto object-contain"
@@ -109,7 +109,7 @@ export async function PublicFooter() {
                 Biyosidal uygulayıcılar için saha servis ve müşteri yönetim yazılımı
               </p>
               <span className="text-bifuder-green-light text-xs font-semibold inline-flex items-center gap-1 group-hover:gap-2 transition-all">
-                pestservis.com →
+                pestshield.com.tr →
               </span>
             </a>
           </div>
@@ -155,7 +155,14 @@ export async function PublicFooter() {
       </div>
 
       <div className="bg-black/25 py-4 text-center text-xs">
-        © {new Date().getFullYear()} {ayarlar.site_tam_adi} · Tüm hakları saklıdır · Web: Feyyaz Kurugöl
+        <p>
+          © {new Date().getFullYear()} {ayarlar.site_tam_adi} · Tüm hakları saklıdır
+        </p>
+        <p className="mt-1.5">
+          <Link href="/kvkk" className="text-bifuder-green-light hover:text-white hover:underline">
+            KVKK Aydınlatma Metni
+          </Link>
+        </p>
       </div>
     </footer>
   );

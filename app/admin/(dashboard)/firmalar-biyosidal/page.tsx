@@ -18,7 +18,9 @@ import { firmaSil } from "./actions";
 export const metadata = { title: "Ruhsatlı Biyosidal Firmaları - Admin" };
 
 export default async function FirmalarAdminPage() {
-  const firmalar = await prisma.firmaBiyosidal.findMany({ orderBy: { firma_adi: "asc" } });
+  const firmalar = await prisma.firmaBiyosidal.findMany();
+  // Postgres'in varsayılan sıralaması Türkçe harfleri doğru sıraya koymuyor.
+  firmalar.sort((a, b) => a.firma_adi.localeCompare(b.firma_adi, "tr"));
 
   return (
     <div>

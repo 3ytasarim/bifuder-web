@@ -20,9 +20,10 @@ const menu: MenuItem[] = [
     children: [
       { label: "Kuruluş ve Kurucular", href: "/kurulus" },
       { label: "Misyon ve Vizyon", href: "/misyon-vizyon" },
-      { label: "Üyelerimiz", href: "/uyeler" },
+      { label: "Yönetim Kurulu", href: "/yonetim-kurulu" },
     ],
   },
+  { label: "Üyelerimiz", href: "/uyeler" },
   { label: "Duyurular", href: "/duyurular" },
   {
     label: "Ruhsatlı Firmalar",
