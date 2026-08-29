@@ -5,6 +5,7 @@ import { FileText, Download, ExternalLink } from "lucide-react";
 import { trTarih } from "@/lib/utils";
 
 export const metadata = { title: "Mevzuat" };
+export const revalidate = 60;
 
 export default async function MevzuatPage() {
   const mevzuatlar = await prisma.mevzuat.findMany({

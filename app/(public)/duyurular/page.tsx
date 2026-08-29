@@ -5,6 +5,7 @@ import { PageBanner } from "@/components/public/page-banner";
 import { tarihParcala, kisalt } from "@/lib/utils";
 
 export const metadata = { title: "Duyurular" };
+export const revalidate = 60;
 
 export default async function DuyurularPage() {
   const duyurular = await prisma.duyuru.findMany({

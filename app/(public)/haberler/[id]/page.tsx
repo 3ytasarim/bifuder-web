@@ -7,6 +7,8 @@ import { PageBanner } from "@/components/public/page-banner";
 import { Badge } from "@/components/ui/badge";
 import { trTarih, kisalt } from "@/lib/utils";
 
+export const revalidate = 60;
+
 interface Props {
   params: Promise<{ id: string }>;
 }

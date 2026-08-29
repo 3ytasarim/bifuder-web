@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table";
 
 export const metadata = { title: "Ruhsatlı Genel Biyosidal Firmaları" };
+export const revalidate = 60;
 
 export default async function BiyosidalPage() {
   const firmalar = await prisma.firmaBiyosidal.findMany({ where: { aktif: true } });

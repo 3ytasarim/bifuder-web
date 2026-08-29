@@ -3,6 +3,7 @@ import { PageBanner } from "@/components/public/page-banner";
 import Link from "next/link";
 
 export const metadata = { title: "Misyon ve Vizyon" };
+export const revalidate = 60;
 
 export default async function MisyonVizyonPage() {
   const sayfa = await prisma.sayfa.findUnique({ where: { slug: "misyon-vizyon" } });

@@ -19,6 +19,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { tarihParcala, kisalt } from "@/lib/utils";
 
+export const revalidate = 60;
+
 export default async function HomePage() {
   const [duyurular, haberler, uyeler, uyeSayisi, sliderData] = await Promise.all([
     prisma.duyuru.findMany({

@@ -5,6 +5,7 @@ import { MapPin, Phone, Mail } from "lucide-react";
 import Link from "next/link";
 
 export const metadata = { title: "Kuruluş ve Kurucular" };
+export const revalidate = 60;
 
 export default async function KurulusPage() {
   const sayfa = await prisma.sayfa.findUnique({ where: { slug: "kurulus" } });

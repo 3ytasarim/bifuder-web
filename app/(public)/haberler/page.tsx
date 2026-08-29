@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { trTarih, kisalt } from "@/lib/utils";
 
 export const metadata = { title: "Haberler ve Blog" };
+export const revalidate = 60;
 
 export default async function HaberlerPage() {
   const haberler = await prisma.haber.findMany({

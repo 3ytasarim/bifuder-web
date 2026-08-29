@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/table";
 
 export const metadata = { title: "Ruhsatlı Genel Fumigasyon Firmaları" };
+export const revalidate = 60;
 
 export default async function FumigasyonPage() {
   const firmalar = await prisma.firmaFumigasyon.findMany({ where: { aktif: true } });

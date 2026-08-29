@@ -5,6 +5,7 @@ import { FileText, Download, Info } from "lucide-react";
 import { trTarih } from "@/lib/utils";
 
 export const metadata = { title: "Resmi Yazışmalar" };
+export const revalidate = 60;
 
 export default async function ResmiYazismalarPage() {
   const yazismalar = await prisma.resmiYazisma.findMany({

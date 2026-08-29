@@ -4,6 +4,7 @@ import { MapPin, Phone, Smartphone, Mail, UserCircle } from "lucide-react";
 import { IletisimForm } from "./iletisim-form";
 
 export const metadata = { title: "İletişim" };
+export const revalidate = 60;
 
 export default async function IletisimPage() {
   const ayarlar = await getAyarlar();

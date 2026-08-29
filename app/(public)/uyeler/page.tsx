@@ -4,6 +4,7 @@ import { User, MapPin, Phone, Mail, Globe } from "lucide-react";
 import type { Uye } from "@prisma/client";
 
 export const metadata = { title: "Üyelerimiz" };
+export const revalidate = 60;
 
 // Bilinen kategoriler için gösterim sırası + çoğul başlık.
 // Sırada olmayan (gelecekte eklenebilecek) kategoriler alfabetik olarak sonda gösterilir.

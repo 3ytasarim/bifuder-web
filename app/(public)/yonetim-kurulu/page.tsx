@@ -2,6 +2,7 @@ import { prisma } from "@/lib/prisma";
 import { PageBanner } from "@/components/public/page-banner";
 
 export const metadata = { title: "Yönetim Kurulu" };
+export const revalidate = 60;
 
 const GRUP_SIRASI: { kod: string; baslik: string }[] = [
   { kod: "YK Asil", baslik: "Yönetim Kurulu" },
